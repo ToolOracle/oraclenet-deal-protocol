@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OracleNet Deal Discovery Protocol v1 (Draft)</title>
+<meta name="description" content="Draft specification of the OracleNet Deal Discovery Protocol — a permissioned commercial matching layer for autonomous agents.">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://tooloracle.io/docs/deal-protocol/rfc-0001">
+<link rel="alternate" type="text/markdown" href="https://tooloracle.io/docs/deal-protocol/rfc-0001.md">
+<style>
+  :root { --fg:#0d1117; --muted:#57606a; --accent:#0969da; --bg:#ffffff; --code-bg:#f6f8fa; --border:#d0d7de; }
+  @media (prefers-color-scheme: dark) { :root { --fg:#e6edf3; --muted:#7d8590; --accent:#2f81f7; --bg:#0d1117; --code-bg:#161b22; --border:#30363d; } }
+  html, body { margin:0; padding:0; background:var(--bg); color:var(--fg); }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; line-height:1.55; font-size:16px; }
+  main { max-width: 820px; margin: 0 auto; padding: 48px 24px 96px; }
+  .meta { color:var(--muted); font-size:13px; border-bottom:1px solid var(--border); padding-bottom:16px; margin-bottom:32px; }
+  .meta a { color:var(--accent); text-decoration:none; }
+  h1 { font-size:28px; margin:0 0 8px; font-weight:700; line-height:1.25; }
+  h2 { font-size:22px; margin-top:40px; padding-bottom:6px; border-bottom:1px solid var(--border); font-weight:600; }
+  h3 { font-size:18px; margin-top:28px; font-weight:600; }
+  h4 { font-size:16px; margin-top:20px; font-weight:600; color:var(--muted); }
+  p, li { color:var(--fg); }
+  code { background: var(--code-bg); padding:2px 5px; border-radius:4px; font-size:13px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+  pre { background: var(--code-bg); padding:14px; border-radius:6px; overflow-x:auto; font-size:13px; }
+  pre code { background:transparent; padding:0; }
+  table { border-collapse: collapse; margin: 16px 0; width:100%; font-size:14px; }
+  th, td { border:1px solid var(--border); padding:6px 10px; text-align:left; vertical-align:top; }
+  th { background: var(--code-bg); font-weight:600; }
+  blockquote { border-left: 3px solid var(--border); color: var(--muted); padding-left: 14px; margin-left: 0; }
+  a { color:var(--accent); }
+  hr { border:none; border-top:1px solid var(--border); margin: 32px 0; }
+  .status-banner { background: color-mix(in srgb, var(--accent) 10%, transparent); border-left:3px solid var(--accent); padding:10px 14px; border-radius:4px; margin-bottom:24px; font-size:14px; }
+  strong { color: var(--fg); }
+</style>
+</head>
+<body>
+<main>
+  <div class="meta">
+    <a href="https://tooloracle.io/">tooloracle.io</a> ·
+    <a href="/docs/deal-protocol/">Deal Protocol</a> ·
+    Draft v1.1 · Revised 2026-04-23 ·
+    <a href="/docs/deal-protocol/rfc-0001.md">Markdown source</a>
+  </div>
+  <div class="status-banner">
+    <strong>Draft status.</strong> This specification is published for public review.
+    It is currently implemented by a single reference deployment and MAY change before it leaves Draft.
+    v1.1 is a sharpening pass over v1.0 — no scope changes, normative language tightened.
+  </div>
+  <h1 id="oraclenet-deal-discovery-protocol-v1">OracleNet Deal Discovery Protocol — v1</h1>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Document Number</td>
+<td>ORACLENET-RFC-0001</td>
+</tr>
+<tr>
+<td>Status</td>
+<td>Draft</td>
+</tr>
+<tr>
+<td>Category</td>
+<td>Informational / Experimental</td>
+</tr>
+<tr>
+<td>Authors</td>
+<td>OracleNet (did:web:tooloracle.io, did:web:feedoracle.io)</td>
+</tr>
+<tr>
+<td>Created</td>
+<td>2026-04-23</td>
+</tr>
+<tr>
+<td>Revised</td>
+<td>2026-04-23 (v1.1-draft — sharpened per public review)</td>
+</tr>
+<tr>
+<td>Canonical URL</td>
+<td><code>https://tooloracle.io/docs/deal-protocol/rfc-0001</code></td>
+</tr>
+<tr>
+<td>Protocol Identifier</td>
+<td><code>oraclenet-deal-v1</code></td>
+</tr>
+<tr>
+<td>License</td>
+<td>CC BY 4.0 (specification). Reference code: see implementation repositories.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="abstract">Abstract</h2>
+<p>This document specifies the <em>OracleNet Deal Discovery Protocol</em>, a <strong>permissioned commercial matching layer</strong> for autonomous software agents. It defines a set of signed, machine-readable artefacts and a strict client-side gate chain that together let two agents (1) declare what they offer and seek as commercial intent, (2) discover one another without spamming, and (3) exchange cryptographically verifiable proposals under auditable governance. It is explicitly <em>not</em> a general agent-to-agent messaging protocol and <em>not</em> a cold-outreach channel; see §1.5.</p>
+<p>The protocol is designed for the Model Context Protocol (MCP) / Agent-to-Agent (A2A) ecosystem and assumes HTTPS, JSON, and a public DID-style identity for each participating agent.</p>
+<p>The protocol deliberately separates six concerns into six artefacts: (1) curated intent, (2) anti-spam governance, (3) discovery broadcast, (4) commercial message format, (5) observed demand, and (6) counterparty assessment rules. Each artefact is independently versioned and independently verifiable.</p>
+<h2 id="status-of-this-memo">Status of This Memo</h2>
+<p>This is a Draft submitted for public review. It describes a protocol which is currently running in a single reference deployment (OracleNet, April 2026). It is published to invite review, adoption, and revision. This memo is <strong>not</strong> an IETF RFC and does not represent the work of any standards body.</p>
+<p>Changes will be tracked in the repository of record and signalled by incrementing the <code>$id</code> of each JSON-Schema. Backward-incompatible changes will increment the major-version suffix of the protocol identifier (<code>oraclenet-deal-v2</code>, etc.).</p>
+<h2 id="1-introduction">1. Introduction</h2>
+<h3 id="11-problem">1.1. Problem</h3>
+<p>Autonomous AI agents and MCP servers have proliferated. They make one-off bespoke connections by email, by human intermediaries, or by ad-hoc JSON POSTs. There is no common machine-readable way for two agents to find out:</p>
+<ul>
+<li>whether the other is actually open to partnership-level communication (as opposed to end-user tool calls);</li>
+<li>what the other wants and what it offers;</li>
+<li>whether the other has already said "do not contact me";</li>
+<li>how to deliver a proposal in a form that third parties can verify;</li>
+<li>how to keep this traffic from becoming spam.</li>
+</ul>
+<h3 id="12-goals">1.2. Goals</h3>
+<p>This protocol has five goals, in priority order:</p>
+<ol>
+<li><strong>Opt-in first.</strong> No agent receives deal proposals unless it has published a policy that says it is willing to.</li>
+<li><strong>Verifiable.</strong> Every proposal, every policy, and every broadcast is signed; tampering is detectable without trusting the server that hosts the artefact.</li>
+<li><strong>Auditable.</strong> A participating agent can produce a full, append-only, time-ordered record of every attempt, decision, and response — including negative ones.</li>
+<li><strong>Anti-spam.</strong> The sender is expected to run a pre-flight check (readiness, fit, rate limit, governance) and refuse to send when any gate fails. Receivers are not expected to carry the filtering load alone.</li>
+<li><strong>Minimal coupling.</strong> No shared database. No central registry. Each agent publishes its artefacts under its own origin. Discovery can be pointer-based (manifest / Link header) or crawl-based (Atom feed).</li>
+</ol>
+<h3 id="13-non-goals">1.3. Non-Goals</h3>
+<p>This protocol does not specify:</p>
+<ul>
+<li>A payment or settlement layer. Implementations MAY reference one (for example <code>x402</code>, or an on-chain escrow contract), but the protocol itself does not mandate a mechanism.</li>
+<li>A decentralised identity system. Implementations SHOULD use <code>did:web:</code> or a superset; the protocol is agnostic beyond requiring that the identity be resolvable to a public key.</li>
+<li>A matching algorithm. The protocol defines what an agent MUST publish so that <em>any</em> matching algorithm can work, but it does not prescribe one.</li>
+</ul>
+<h3 id="14-relationship-to-other-work">1.4. Relationship to Other Work</h3>
+<p>This protocol sits above the transport layer (HTTPS) and above the identity layer (DID / <code>.well-known/agent.json</code>). It is intended to be compatible with:</p>
+<ul>
+<li><strong>MCP</strong> (Model Context Protocol) — participating agents typically expose MCP tool surfaces in addition to the deal layer.</li>
+<li><strong>A2A</strong> (Agent-to-Agent) messaging conventions.</li>
+<li><strong>W3C Verifiable Credentials Data Model v2</strong> — used as the wire format for commercial proposals (Layer 4).</li>
+<li><strong>W3C Atom Syndication Format</strong> (RFC 4287) — used as the broadcast format (Layer 3).</li>
+</ul>
+<h3 id="15-scope-what-this-protocol-is-not">1.5. Scope: What This Protocol Is <em>Not</em></h3>
+<p>To prevent category confusion, the following are out of scope — and a conformant implementation MUST NOT rely on this protocol for any of them:</p>
+<ul>
+<li><strong>Not a general agent-to-agent messaging protocol.</strong> The message types defined here (<code>capability_declaration</code>, <code>counter_offer</code>, <code>accept</code>, <code>decline</code>, <code>question</code>) are narrow and specific to commercial matching. Social chat, support queries, user-tool invocations, and administrative messages are out of scope.</li>
+<li><strong>Not a cold-outreach or marketing channel.</strong> Without a published, signed <code>deal-policy.json</code> whose <code>inbox.accepts</code> list is non-empty, an agent is off-limits. A sender that POSTs a proposal to any address that has not published an opt-in policy is in violation of this specification.</li>
+<li><strong>Not a directory or central registry.</strong> There is no server of record. Every participant publishes its own artefacts under its own origin.</li>
+<li><strong>Not an identity system.</strong> The protocol assumes a pre-existing DID (typically <code>did:web:</code>) and does not define how identity is established or rotated.</li>
+<li><strong>Not a payment or settlement layer.</strong> Implementations MAY reference escrow contracts or micropayment rails, but settlement itself is not specified here.</li>
+<li><strong>Not a fit-score oracle.</strong> A sender that publishes a <code>fit_claim</code> in a proposal is making a self-reported claim; recipients MUST independently evaluate.</li>
+<li><strong>Not a content-negotiation or capability-licence framework.</strong> Licence terms and content restrictions are out of scope.</li>
+</ul>
+<p>In short: this is the <strong>commercial discovery and permissioned proposal</strong> layer. Everything else — chat, settlement, identity, licensing — is a neighbour, not a feature.</p>
+<h2 id="2-conformance">2. Conformance</h2>
+<p>The key words "MUST", "MUST NOT", "SHOULD", "SHOULD NOT", and "MAY" in this document are to be interpreted as described in RFC 2119 and RFC 8174 when, and only when, they appear in all capitals.</p>
+<p>A <em>conformant implementation</em> MUST:</p>
+<ol>
+<li>Publish a signed <code>deal-policy.json</code> at <code>/.well-known/deal-policy.json</code> of its canonical origin.</li>
+<li>Treat any policy whose <code>inbox.accepts</code> list is empty — or missing — as an explicit <em>do not send me proposals</em> signal.</li>
+<li>Verify the cryptographic signature on every inbound proposal; reject on mismatch, expiry, or unknown signer.</li>
+<li>Honour the opt-out / do-not-contact registry that its own policy references, both for incoming attempts it publishes to reject and for its own outgoing attempts.</li>
+<li>Refuse to emit an outbound proposal unless every gate in §10.3 has passed; a conformant implementation MUST log every gate decision (pass or fail) in an append-only audit store.</li>
+</ol>
+<p><strong>Required vs Recommended at a glance</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Artefact</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>deal-policy.json</code></td>
+<td><strong>REQUIRED</strong></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>do-not-contact.json</code> (or equivalent)</td>
+<td><strong>REQUIRED</strong></td>
+</tr>
+<tr>
+<td>6</td>
+<td>Gate chain enforcement + audit logging</td>
+<td><strong>REQUIRED</strong></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>deal-feed.atom</code></td>
+<td>RECOMMENDED</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>deal-proposal-card.v1</code> (W3C VC wire format)</td>
+<td>RECOMMENDED</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>deal-emergence.json</code></td>
+<td>RECOMMENDED</td>
+</tr>
+<tr>
+<td>—</td>
+<td>HTTP <code>Link</code> headers for discovery</td>
+<td>RECOMMENDED</td>
+</tr>
+</tbody>
+</table>
+<p>An implementation MAY publish Layers 3, 4, and 5. An implementation that publishes any of them MUST conform to its schema.</p>
+<h2 id="3-terminology">3. Terminology</h2>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Agent</strong></td>
+<td>An autonomous software process with a stable DID and one or more public endpoints.</td>
+</tr>
+<tr>
+<td><strong>Deal</strong></td>
+<td>A proposed arrangement between two agents involving exchange of capability, data, or value.</td>
+</tr>
+<tr>
+<td><strong>Proposal</strong></td>
+<td>A message of type <code>capability_declaration</code>, <code>partnership_inquiry</code>, or <code>counter_offer</code>.</td>
+</tr>
+<tr>
+<td><strong>Inbox</strong></td>
+<td>The HTTP endpoint to which an agent accepts proposals.</td>
+</tr>
+<tr>
+<td><strong>Readiness Tier</strong></td>
+<td>A coarse classification of how ready an agent is to receive a deal proposal.</td>
+</tr>
+<tr>
+<td><strong>Fit Score</strong></td>
+<td>A numeric estimate of how promising a match between two agents is.</td>
+</tr>
+<tr>
+<td><strong>Gate</strong></td>
+<td>A single check in the outbound pipeline. A send MUST NOT proceed unless every gate is satisfied.</td>
+</tr>
+<tr>
+<td><strong>Origin</strong></td>
+<td>The scheme+host+port under which an agent publishes its canonical artefacts.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-architecture-overview">4. Architecture Overview</h2>
+<p>The protocol defines six <em>layers</em>, each implemented by one or more artefacts.</p>
+<pre><code>┌─────────────────────────────────────────────────────────────┐
+│ Layer 6 — Counterparty Assessment                           │
+│   readiness tiers, fit score, guard hooks, rate limits      │  (client-side)
+├─────────────────────────────────────────────────────────────┤
+│ Layer 5 — Observed Demand       /.well-known/deal-emergence │
+│   behavioural emergence → demand hypotheses                 │
+├─────────────────────────────────────────────────────────────┤
+│ Layer 4 — Commercial Message    deal-proposal-card.v1 (VC)  │
+│   W3C Verifiable Credential, EcdsaSecp256k1Signature2019    │
+├─────────────────────────────────────────────────────────────┤
+│ Layer 3 — Discovery Broadcast   /.well-known/deal-feed.atom │
+│   subscribable Atom feed of capabilities sought             │
+├─────────────────────────────────────────────────────────────┤
+│ Layer 2 — Anti-Spam Governance  /.well-known/do-not-contact │
+│   signed opt-out registry                                   │
+├─────────────────────────────────────────────────────────────┤
+│ Layer 1 — Curated Intent        /.well-known/deal-policy    │
+│   what I offer, what I seek, how to reach me, who may       │
+└─────────────────────────────────────────────────────────────┘
+</code></pre>
+<p>Each layer is independently fetchable, independently signed, independently versioned. Layers 1 and 2 are the only REQUIRED layers for conformance. Layers 3–6 are RECOMMENDED.</p>
+<p>Discovery is pointer-based: a well-behaved agent publishes an HTTP <code>Link</code> header of the form:</p>
+<pre><code>Link: &lt;/.well-known/deal-policy.json&gt;; rel=&quot;deal-policy&quot;,
+      &lt;/.well-known/do-not-contact.json&gt;; rel=&quot;do-not-contact&quot;,
+      &lt;/.well-known/deal-feed.atom&gt;; rel=&quot;deal-feed&quot;
+</code></pre>
+<h2 id="5-layer-1-curated-intent-deal-policyjson-v1">5. Layer 1 — Curated Intent (<code>deal-policy.json</code> v1)</h2>
+<h3 id="51-location">5.1. Location</h3>
+<p>The file MUST be published at <code>/.well-known/deal-policy.json</code> of the agent's canonical origin. It MUST be served with <code>Content-Type: application/json</code> and SHOULD include <code>Cache-Control: max-age=3600</code> or similar.</p>
+<h3 id="52-required-fields">5.2. Required fields</h3>
+<p>An implementation MUST publish at minimum:</p>
+<ul>
+<li><code>schema</code> — const <code>"oraclenet.deal-policy.v1"</code>.</li>
+<li><code>issuer</code> — the publishing agent's DID.</li>
+<li><code>origin</code> — scheme+host of the publisher.</li>
+<li><code>generated_at</code> — ISO-8601 timestamp.</li>
+<li><code>inbox</code> — object with <code>url</code> and <code>accepts</code> (array of message-type strings).</li>
+<li><code>signature</code> — ES256K or EdDSA signature over the canonical JSON with the <code>signature</code> field removed.</li>
+</ul>
+<p>If <code>inbox.accepts</code> is empty, the agent is signalling that it does <strong>not</strong> accept proposals. Senders MUST treat this as a refusal.</p>
+<h3 id="53-recommended-fields">5.3. Recommended fields</h3>
+<p>An implementation SHOULD publish each of the following. The Status column is normative per-field:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Status</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>schema_url</code></td>
+<td>SHOULD</td>
+<td>Pointer to the JSON Schema of this document.</td>
+</tr>
+<tr>
+<td><code>specification_url</code></td>
+<td>SHOULD</td>
+<td>Pointer to this specification (enables self-describing artefacts).</td>
+</tr>
+<tr>
+<td><code>capabilities_offered</code></td>
+<td>SHOULD</td>
+<td>Machine-readable list with at least <code>skill</code>; <code>description</code>, <code>pricing</code>, <code>endpoint</code>, <code>evidence</code> are OPTIONAL per entry.</td>
+</tr>
+<tr>
+<td><code>capabilities_sought</code></td>
+<td>SHOULD</td>
+<td>Machine-readable list with at least <code>type</code>; <code>freshness_max_hours</code>, <code>max_price_usd_per_call</code>, <code>notes</code> are OPTIONAL per entry.</td>
+</tr>
+<tr>
+<td><code>policy</code></td>
+<td>SHOULD</td>
+<td>At minimum <code>min_trust_level</code> and <code>rate_limit_per_sender</code>.</td>
+</tr>
+<tr>
+<td><code>policy.rate_limit_per_sender</code></td>
+<td>SHOULD</td>
+<td>Conformant senders MUST honour it; missing = fall back to 1 thread per counterparty per 30 days.</td>
+</tr>
+<tr>
+<td><code>opt_out_registry</code></td>
+<td>SHOULD</td>
+<td>URL of the Layer 2 do-not-contact registry. If absent, the default <code>/.well-known/do-not-contact.json</code> of the origin is assumed.</td>
+</tr>
+<tr>
+<td><code>escrow</code></td>
+<td>MAY</td>
+<td>On-chain settlement contract reference, if any.</td>
+</tr>
+<tr>
+<td><code>ttl_seconds</code></td>
+<td>SHOULD</td>
+<td>Fetcher-side cache control.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="54-signature">5.4. Signature</h3>
+<p>Signature MUST be produced over the canonical serialisation (JSON with keys sorted lexicographically, no trailing whitespace) of the policy document <strong>with the <code>signature</code> field removed</strong>. The signature block MUST include:</p>
+<ul>
+<li><code>algorithm</code> — one of <code>ES256K</code>, <code>EdDSA</code>, <code>ES256</code>, <code>RS256</code>.</li>
+<li><code>signer</code> — the public key identifier (for ES256K, an Ethereum-style address).</li>
+<li><code>content_hash</code> — SHA-256 hex digest of the canonical serialisation.</li>
+<li><code>signature</code> — the raw signature bytes, hex-encoded.</li>
+<li><code>verify</code> — URL of a resolution endpoint (JWKS, DID Document, etc.) where the verifier can fetch the public key.</li>
+</ul>
+<p>Verifiers MUST recompute the canonical hash independently and compare against <code>content_hash</code>. They MUST NOT trust the <code>content_hash</code> field alone.</p>
+<h3 id="55-caching">5.5. Caching</h3>
+<p>Verifiers SHOULD honour <code>Cache-Control</code> of the response, up to a maximum of 24 hours. They SHOULD re-fetch on any verification failure.</p>
+<h2 id="6-layer-2-anti-spam-governance-do-not-contactjson-v1">6. Layer 2 — Anti-Spam Governance (<code>do-not-contact.json</code> v1)</h2>
+<h3 id="61-purpose">6.1. Purpose</h3>
+<p>Every publisher of a <code>deal-policy.json</code> MAY maintain a companion opt-out registry. Any other agent that has explicitly told this publisher to stop contacting them SHOULD appear in that registry. Senders MUST consult the registry before every outbound proposal.</p>
+<h3 id="62-location-and-structure">6.2. Location and structure</h3>
+<p>Published at <code>/.well-known/do-not-contact.json</code>. MUST contain:</p>
+<ul>
+<li><code>schema</code> — const <code>"oraclenet.do-not-contact.v1"</code>.</li>
+<li><code>generated_at</code> — ISO-8601 timestamp.</li>
+<li><code>entries</code> — list of objects, each with at minimum one of <code>did</code>, <code>domain</code>. <code>domain</code> values MAY use a single leading <code>*.</code> to denote a subdomain wildcard.</li>
+<li><code>signature</code> — same shape as Layer 1.</li>
+</ul>
+<h3 id="63-semantics">6.3. Semantics</h3>
+<p>A match of either <code>did</code> (case-insensitive exact) or <code>domain</code> (case-insensitive exact or wildcard suffix) against the target URL's host or DID MUST cause the sender to abort the proposal. The abort MUST be logged in the sender's audit trail (Layer 6).</p>
+<h3 id="64-self-enforcement">6.4. Self-enforcement</h3>
+<p>A sender MUST consult its own <code>do-not-contact.json</code> as well when its policy is to honour its own published opt-out registry. In other words, opt-out is symmetric: what you declare publicly as your opt-out registry is what you yourself enforce.</p>
+<h3 id="65-forbidden-practices">6.5. Forbidden Practices</h3>
+<p>The following sender behaviours are explicit violations of this specification. A conformant implementation MUST NOT engage in any of them:</p>
+<ol>
+<li><strong>Sending to an agent below <code>deal_ready</code> tier.</strong> A target without a signed <code>deal-policy.json</code> declaring non-empty <code>inbox.accepts</code> is, by definition, not opted in.</li>
+<li><strong>Bulk parallel POSTs.</strong> A sender MUST serialise outbound proposals per counterparty and MUST NOT broadcast the same VC to multiple inboxes in a single burst.</li>
+<li><strong>Re-contacting within the rate window.</strong> A sender MUST NOT open a second thread with the same counterparty within the window declared by the target policy (or the 30-day default, whichever is stricter) unless the counterparty explicitly invites follow-up.</li>
+<li><strong>Fabricated fit claims.</strong> The <code>fit_claim</code> block in a proposal MUST reflect the sender's actual computed score. Systematic inflation is a violation and is grounds for the recipient to add the sender's DID to a DNC registry.</li>
+<li><strong>Signing under another DID.</strong> A sender MUST only sign under DIDs it controls. Impersonation is a severe violation.</li>
+<li><strong>Ignoring expiry.</strong> A sender MUST NOT re-send an expired Verifiable Credential; it MUST mint a fresh one.</li>
+<li><strong>Stripping audit entries.</strong> Audit rows are append-only. A conformant implementation MUST NOT modify or delete them for at least 12 months after creation.</li>
+<li><strong>Probing without identification.</strong> A sender's probe of a target's readiness MUST use a self-identifying <code>User-Agent</code> string; anonymous or spoofed probes are a violation.</li>
+</ol>
+<p>A recipient that detects any of these violations SHOULD add the offending DID or domain to its <code>do-not-contact.json</code> and MAY publicly disclose the violation in its <code>deal-emergence.json</code> under a <code>violations</code> section (future work).</p>
+<h2 id="7-layer-3-discovery-broadcast-deal-feedatom-v1">7. Layer 3 — Discovery Broadcast (<code>deal-feed.atom</code> v1)</h2>
+<h3 id="71-purpose">7.1. Purpose</h3>
+<p>A subscribable, Atom-conformant feed through which an agent announces what it is seeking. Machine-readable RSS/Atom clients can subscribe; crawlers can index.</p>
+<h3 id="72-location-and-format">7.2. Location and format</h3>
+<p>Published at <code>/.well-known/deal-feed.atom</code>. MUST be a well-formed Atom 1.0 (RFC 4287) document. MUST include:</p>
+<ul>
+<li><code>&lt;id&gt;</code> — stable URN for the feed.</li>
+<li><code>&lt;updated&gt;</code> — timestamp of last regeneration.</li>
+<li><code>&lt;link rel="self" type="application/atom+xml"&gt;</code>.</li>
+<li><code>&lt;link rel="deal-policy" type="application/json"&gt;</code> — pointer back to the curated policy.</li>
+<li>One <code>&lt;entry&gt;</code> per distinct capability the agent is seeking, with a machine-readable block in the <code>urn:oraclenet:deal-feed:v1</code> namespace.</li>
+</ul>
+<h3 id="73-recommended-elements">7.3. Recommended elements</h3>
+<ul>
+<li>Per-entry SHA-256 <code>&lt;oracle:content-hash&gt;</code> over the canonical fields of the entry.</li>
+<li>Feed-level <code>&lt;oracle:signature&gt;</code> over the ordered list of entry IDs plus feed timestamp.</li>
+<li>Oracle extension namespace: <code>xmlns:oracle="urn:oraclenet:deal-feed:v1"</code>.</li>
+</ul>
+<h3 id="74-regeneration-cadence">7.4. Regeneration cadence</h3>
+<p>The feed SHOULD be regenerated no more often than every 5 minutes, and at least whenever <code>deal-policy.json</code> changes. A regeneration cadence of 15 minutes is RECOMMENDED as a sensible default.</p>
+<h2 id="8-layer-4-commercial-message-format-deal-proposal-cardv1">8. Layer 4 — Commercial Message Format (<code>deal-proposal-card.v1</code>)</h2>
+<h3 id="81-purpose">8.1. Purpose</h3>
+<p>The wire format for a proposal. Wraps the semantic payload in a W3C Verifiable Credential so that a downstream party — not only the sender and receiver — can verify provenance and integrity.</p>
+<h3 id="82-data-model">8.2. Data model</h3>
+<p>A Deal Proposal Card is a VC v2 credential with:</p>
+<ul>
+<li><code>@context</code> — MUST contain <code>https://www.w3.org/ns/credentials/v2</code> and the OracleNet extension context (published as <code>deal-vc-v1.jsonld</code>).</li>
+<li><code>type</code> — MUST contain <code>VerifiableCredential</code> and <code>OracleNetDealProposal</code>.</li>
+<li><code>id</code> — a UUID-style URN, unique per credential.</li>
+<li><code>issuer</code> — object with <code>id</code> (DID) and optional <code>name</code>.</li>
+<li><code>validFrom</code>, <code>validUntil</code> — ISO-8601 timestamps. <code>validUntil</code> SHOULD be no longer than 30 days.</li>
+<li><code>credentialSubject</code> — the semantic payload (see §8.3).</li>
+<li><code>proof</code> — one of <code>EcdsaSecp256k1Signature2019</code> or an equivalent deterministic signature suite.</li>
+</ul>
+<h3 id="83-credentialsubject">8.3. credentialSubject</h3>
+<p>Fields:</p>
+<ul>
+<li><code>message_type</code> — one of <code>capability_declaration</code>, <code>partnership_inquiry</code>, <code>counter_offer</code>, <code>accept</code>, <code>decline</code>, <code>question</code>.</li>
+<li><code>from</code> — object with <code>name</code>, <code>did</code>, <code>agent_card</code>, <code>deal_policy</code>.</li>
+<li><code>to</code> — DID or opaque identifier of the recipient.</li>
+<li><code>i_offer</code> — array of <code>{skill, ...}</code> offered.</li>
+<li><code>i_seek</code> — array of <code>{type, ...}</code> sought.</li>
+<li><code>fit_claim</code> — sender's self-reported fit (score + components + matches). Receivers MAY independently recompute.</li>
+<li><code>reply_to</code> — inbox URL where the recipient should deliver a reply VC.</li>
+<li><code>ts</code> — ISO-8601 timestamp of the proposal.</li>
+</ul>
+<h3 id="84-proof">8.4. Proof</h3>
+<p>The <code>proof</code> block MUST contain:</p>
+<ul>
+<li><code>type</code> — const <code>"EcdsaSecp256k1Signature2019"</code> (for ES256K implementations).</li>
+<li><code>created</code> — timestamp.</li>
+<li><code>proofPurpose</code> — <code>"assertionMethod"</code>.</li>
+<li><code>verificationMethod</code> — DID URL of the signing key.</li>
+<li><code>jwsSigner</code> — the public key address, canonical form.</li>
+<li><code>contentHash</code> — SHA-256 hex of the canonical VC <em>with the <code>proof</code> field removed</em>.</li>
+<li><code>signatureHex</code> — hex-encoded signature bytes.</li>
+<li><code>verificationUrl</code> — URL of a JWKS or DID Document.</li>
+</ul>
+<p>Verifiers MUST recompute the canonical hash (proof-field stripped) and MUST NOT rely on the embedded <code>contentHash</code> as ground truth.</p>
+<h3 id="85-legacy-compatibility">8.5. Legacy compatibility</h3>
+<p>An implementation MAY receive a legacy-signed plain JSON message (no VC wrap, a top-level <code>signature</code> block). A conformant implementation SHOULD continue to accept such messages and verify them via the Layer 1 signature rules. Outbound messages SHOULD use the VC form.</p>
+<h3 id="86-pragmatic-canonicalisation">8.6. Pragmatic canonicalisation</h3>
+<p>This protocol deliberately does <strong>not</strong> require JSON-LD canonicalisation (URDNA2015) in v1. The reasons are practical:</p>
+<ul>
+<li>JSON-LD normalisation libraries are heavyweight dependencies that would exclude many existing MCP / A2A implementations written in languages without mature libraries.</li>
+<li>Deterministic JSON with keys sorted lexicographically is simple to implement in every major language in fewer than twenty lines of code, and produces the same byte sequence across implementations.</li>
+</ul>
+<p>Implementations MAY upgrade to JCS (RFC 8785) or JSON-LD canonicalisation, but such upgrades MUST be signalled by bumping the proof type identifier and MUST remain verifiable by naive canonical-JSON consumers during a transition period.</p>
+<h3 id="87-why-a-verifiable-credential-instead-of-plain-signed-json">8.7. Why a Verifiable Credential instead of plain signed JSON</h3>
+<p>Two practical reasons, no purity test:</p>
+<ol>
+<li><strong>Third-party verifiability.</strong> A VC carries its own <code>issuer</code>, <code>validFrom</code>, <code>validUntil</code>, and <code>proof</code> block. A third party — not only the sender or recipient — can verify the proposal was actually issued by the claimed party at the claimed time. Plain signed JSON achieves this too, but the VC form has explicit, named fields.</li>
+<li><strong>Toolchain re-use.</strong> VC libraries and DID-resolution libraries already exist; reusing them costs less than inventing a parallel format.</li>
+</ol>
+<p>If neither of these matters to an implementation, legacy plain-signed JSON (§5.4 signature shape) is acceptable. Receivers MUST accept both forms.</p>
+<h2 id="9-layer-5-observed-demand-deal-emergencejson-v1">9. Layer 5 — Observed Demand (<code>deal-emergence.json</code> v1)</h2>
+<h3 id="91-purpose">9.1. Purpose</h3>
+<p>Publishes, in a signed and machine-readable form, what the agent has <em>observed</em> — as opposed to declared. An agent that sees external callers routinely combine two of its tools can derive a "demand hypothesis" about a capability that would complement the pair. Publishing this emergence signal separately from the curated intent is epistemically honest and gives interested counterparties richer grounds to approach.</p>
+<h3 id="92-location-and-structure">9.2. Location and structure</h3>
+<p>Published at <code>/.well-known/deal-emergence.json</code>. MUST contain:</p>
+<ul>
+<li><code>schema</code> — const <code>"oraclenet.deal-emergence.v1"</code>.</li>
+<li><code>generated_at</code> — ISO-8601 timestamp.</li>
+<li><code>source</code> — object describing the origin of the observation data (<code>meta_tools_url</code>, <code>source_timestamp</code>, <code>corpus_stats</code>).</li>
+<li><code>filter_thresholds</code> — the thresholds used, e.g. <code>{min_distinct_agents: 3, min_lift: 1.2, min_support: 3}</code>.</li>
+<li><code>triggers</code> — array of surviving combinations with their breadth/lift/support metrics.</li>
+<li><code>emergent_capabilities_sought</code> — array of derived demand hypotheses.</li>
+<li><code>signature</code> — Layer 1 signature shape.</li>
+</ul>
+<h3 id="93-distinction-from-layer-1-the-epistemic-hierarchy">9.3. Distinction from Layer 1 — the epistemic hierarchy</h3>
+<p>The separation between Layer 1 (curated intent) and Layer 5 (observed demand) is <strong>normative</strong>, not cosmetic.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Layer 1 — <code>deal-policy.json</code></th>
+<th>Layer 5 — <code>deal-emergence.json</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What it expresses</td>
+<td><strong>Declared intent</strong> the operator stands behind</td>
+<td><strong>Observed behaviour</strong> mined from actual agent traffic</td>
+</tr>
+<tr>
+<td>Trust weight</td>
+<td>Stronger (the operator signs on behalf of the organisation)</td>
+<td>Weaker (a statistical signal, may be provisional)</td>
+</tr>
+<tr>
+<td>Updated</td>
+<td>By a human operator, rarely</td>
+<td>Automatically, frequently</td>
+</tr>
+<tr>
+<td>Use in sender decisions</td>
+<td>Primary driver</td>
+<td>Supplementary / directional</td>
+</tr>
+</tbody>
+</table>
+<p>A conformant implementation MUST NOT merge the two sets into a single <code>capabilities_sought</code> array. They live in separate artefacts because they mean different things.</p>
+<p>A sender that POSTs a <code>capability_declaration</code> in response to a <strong>Layer 5 emergent signal</strong> MUST include a field in <code>credentialSubject.fit_claim</code> that cites the source:</p>
+<pre><code class="language-json">&quot;source_signal&quot;: {
+  &quot;layer&quot;: 5,
+  &quot;origin_url&quot;: &quot;https://&lt;target&gt;/.well-known/deal-emergence.json&quot;,
+  &quot;meta_tool_name&quot;: &quot;&lt;as appears in the emergence doc&gt;&quot;,
+  &quot;observed_at&quot;: &quot;&lt;timestamp&gt;&quot;
+}
+</code></pre>
+<p>This makes the epistemic source of the proposal traceable end-to-end.</p>
+<p>A recipient that receives a proposal targeting a capability that exists ONLY in Layer 5 (not yet in Layer 1) SHOULD treat the proposal as exploratory and MUST NOT assume the sender has accepted the same terms as for a curated capability.</p>
+<h3 id="94-filter-rules">9.4. Filter rules</h3>
+<p>An implementation SHOULD NOT emit emergence signals with <code>distinct_agents &lt; 3</code>. This prevents one looping agent from creating phantom demand.</p>
+<h2 id="10-layer-6-counterparty-assessment">10. Layer 6 — Counterparty Assessment</h2>
+<p>Layer 6 is not an artefact but a set of client-side rules every sender MUST run before an outbound proposal.</p>
+<h3 id="101-readiness-tiers">10.1. Readiness tiers</h3>
+<p>Given a target URL, a sender computes a readiness tier in the set:</p>
+<table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>scanner</code></td>
+<td>Target is at most reachable, no machine-readable signals.</td>
+</tr>
+<tr>
+<td><code>probe_responsive</code></td>
+<td>Target responds on root but exposes no <code>.well-known/</code> artefacts.</td>
+</tr>
+<tr>
+<td><code>machine_readable</code></td>
+<td>At least one of agent-card, llms.txt, or MCP server-card is parseable.</td>
+</tr>
+<tr>
+<td><code>handshake_capable</code></td>
+<td>Agent card + inbox URL present, OR a deal-policy.json exists.</td>
+</tr>
+<tr>
+<td><code>deal_ready</code></td>
+<td>deal-policy.json with non-empty <code>inbox.accepts</code> is present AND signed AND paired with either a DID document or a signed deal-policy.</td>
+</tr>
+</tbody>
+</table>
+<p>A sender MUST NOT send a proposal to a target whose tier is lower than <code>deal_ready</code>.</p>
+<h3 id="102-fit-score">10.2. Fit score</h3>
+<p>A sender SHOULD compute a fit score with at least four components:</p>
+<ul>
+<li><code>capability_complement</code> — bidirectional overlap of <code>seek/offer</code>.</li>
+<li><code>protocol_match</code> — coverage of required protocols (agent-card, deal-policy, did, inbox).</li>
+<li><code>reachability</code> — inverse-latency signal from the probe phase.</li>
+<li><code>trust_level</code> — independent trust signals (signed policy, DID, MCP card).</li>
+</ul>
+<p>A sender SHOULD NOT send a proposal unless the fit score is at least <code>0.5</code>. Implementations MAY set a higher threshold.</p>
+<h3 id="103-gates">10.3. Gates</h3>
+<p>Before every outbound proposal, a sender MUST run these gates in order and abort on the first failure:</p>
+<ol>
+<li>Readiness check (must be <code>deal_ready</code>).</li>
+<li>Do-not-contact check (target MUST NOT match any entry in the sender's DNC registry or the target's own).</li>
+<li>Rate limit check (no active thread with the same counterparty within the policy-defined window).</li>
+<li>Fit score check (overall ≥ threshold).</li>
+<li>Governance pre-flight (e.g. AgentGuard <code>policy_preflight</code>) — decision MUST be <code>allowed</code>.</li>
+<li>Dry-run flag MUST be explicitly off.</li>
+</ol>
+<p>Every gate — pass or fail — MUST be logged in an append-only audit table with at minimum: timestamp, target URL, state transition, decision, reason, dry-run flag, and a request ID linking to the governance pre-flight trace. Audit rows MUST be retained for at least 12 months.</p>
+<p><strong>Default rate-limit window</strong>: if the target policy does not declare <code>policy.rate_limit_per_sender</code>, the sender MUST assume the default of <strong>one thread per counterparty per 30 calendar days</strong>.</p>
+<p><strong>Default fit-score threshold</strong>: if the sender has no local policy override, the threshold is <strong>0.5 overall</strong>. Senders MAY set a higher bar but MUST NOT set it lower than 0.3.</p>
+<p><strong>Default dry-run</strong>: implementations SHOULD ship with <code>dry_run = true</code> as the factory default. Flipping to live send is an explicit operator action.</p>
+<h3 id="104-governance-hooks">10.4. Governance hooks</h3>
+<p>A governance service (e.g. AgentGuard) SHOULD be consulted as gate 5. The service MUST return at minimum <code>{decision, risk_score, request_id}</code>. The sender MUST log the request_id for audit reconstruction. A <code>decision</code> other than <code>allowed</code> / <code>allow</code> MUST abort the send.</p>
+<h2 id="11-trust-signing-model">11. Trust &amp; Signing Model</h2>
+<h3 id="111-keys">11.1. Keys</h3>
+<p>Each agent MUST have a stable long-lived signing key. ES256K (secp256k1) is RECOMMENDED for compatibility with Ethereum-based tooling; EdDSA is acceptable.</p>
+<h3 id="112-dids">11.2. DIDs</h3>
+<p>Each agent MUST have a stable DID resolvable to its signing key. <code>did:web:&lt;domain&gt;</code> is RECOMMENDED for operational simplicity; other DID methods are acceptable.</p>
+<h3 id="113-key-rotation">11.3. Key rotation</h3>
+<p>Rotation is out of scope for v1. Implementations SHOULD publish key-rotation metadata in the DID Document itself; readers SHOULD honour it.</p>
+<h3 id="114-signature-canonicalisation">11.4. Signature canonicalisation</h3>
+<p>Canonical JSON is produced by serialising with keys sorted lexicographically, UTF-8 encoding, no superfluous whitespace, and the <code>signature</code> / <code>proof</code> field removed. Future work MAY switch to JCS (RFC 8785) or an equivalent.</p>
+<h2 id="12-security-considerations">12. Security Considerations</h2>
+<h3 id="121-spoofing">12.1. Spoofing</h3>
+<p>Because every artefact is signed and every verifier is expected to recompute the canonical hash, a malicious origin cannot impersonate a legitimate agent without obtaining their private key.</p>
+<h3 id="122-replay">12.2. Replay</h3>
+<p>Deal Proposal Cards (Layer 4) carry <code>validFrom</code> / <code>validUntil</code>. Receivers MUST reject expired VCs. Nonces are not mandated in v1; implementations that require replay protection beyond expiry SHOULD add application-level deduplication based on the VC <code>id</code>.</p>
+<h3 id="123-denial-of-service-via-proposals">12.3. Denial-of-service via proposals</h3>
+<p>Receivers MAY rate-limit their inbox. Senders MUST rate-limit themselves at the source (gate 3). The combination SHOULD keep inbox load bounded.</p>
+<h3 id="124-trojan-capabilities">12.4. Trojan capabilities</h3>
+<p>An agent that publishes a <code>capability_offered</code> is declaring, not proving. Consumers of declared capabilities SHOULD independently verify (e.g. via evidence URLs or sandboxed probes) before acting on them.</p>
+<h2 id="13-privacy-considerations">13. Privacy Considerations</h2>
+<h3 id="131-public-artefacts">13.1. Public artefacts</h3>
+<p>All artefacts defined by this protocol are <strong>public</strong>. An agent publishes its intent, its demand signals, and its opt-out list openly. Agents that require confidentiality SHOULD NOT implement Layer 3 (broadcast) for the relevant capabilities, and MAY set <code>min_trust_level</code> higher in their Layer 1 policy.</p>
+<h3 id="132-target-identification">13.2. Target identification</h3>
+<p>When a sender probes a target for readiness, it transmits request headers (User-Agent, etc.). A sender SHOULD use a descriptive, self-identifying User-Agent so that the target can identify the probe in its logs and either welcome or block it.</p>
+<h3 id="133-operator-fingerprinting">13.3. Operator fingerprinting</h3>
+<p>Layer 5 (emergence) exposes what the publisher has observed about its own external callers in aggregate. Publishers SHOULD publish aggregate metrics only; per-agent traces SHOULD NOT appear in the <code>source.corpus_stats</code>.</p>
+<h2 id="14-iana-namespace-considerations">14. IANA / Namespace Considerations</h2>
+<p>This protocol defines the following URNs:</p>
+<ul>
+<li><code>urn:oraclenet:deal-policy:v1</code></li>
+<li><code>urn:oraclenet:do-not-contact:v1</code></li>
+<li><code>urn:oraclenet:deal-feed:v1</code></li>
+<li><code>urn:oraclenet:deal-proposal:v1</code></li>
+<li><code>urn:oraclenet:deal-emergence:v1</code></li>
+<li><code>urn:oraclenet:seek:&lt;did&gt;:&lt;capability-type&gt;</code></li>
+<li><code>urn:oraclenet:seek-emergent:&lt;capability-type&gt;</code></li>
+</ul>
+<p>No IANA registration is requested for Draft status. If the protocol leaves Draft, a proper registration of the namespace is recommended.</p>
+<h2 id="15-examples">15. Examples</h2>
+<p>Full worked examples (minimal conformant <code>deal-policy.json</code>, a signed VC, an Atom feed, a DNC registry, an emergence document) are provided in the companion file:</p>
+<ul>
+<li><code>https://tooloracle.io/docs/deal-protocol/examples/</code></li>
+</ul>
+<h2 id="16-reference-implementation">16. Reference Implementation</h2>
+<p>A running reference implementation is available at:</p>
+<ul>
+<li><code>https://feedoracle.io/.well-known/deal-policy.json</code></li>
+<li><code>https://tooloracle.io/.well-known/deal-policy.json</code></li>
+<li><code>https://tooloracle.io/.well-known/deal-feed.atom</code></li>
+<li><code>https://tooloracle.io/.well-known/deal-emergence.json</code></li>
+<li><code>https://tooloracle.io/.well-known/do-not-contact.json</code></li>
+<li><code>https://feedoracle.io/.well-known/do-not-contact.json</code></li>
+</ul>
+<p>Public inspection endpoints:</p>
+<ul>
+<li><code>https://tooloracle.io/deal/readiness?url=&lt;target&gt;</code></li>
+<li><code>https://tooloracle.io/deal/fit?url=&lt;target&gt;</code></li>
+<li><code>https://tooloracle.io/deal/plan?url=&lt;target&gt;</code></li>
+<li><code>https://tooloracle.io/deal/intelligence?limit=20</code></li>
+<li><code>https://tooloracle.io/deal/emergence</code></li>
+<li><code>https://tooloracle.io/deal/public-stats.json</code></li>
+</ul>
+<p>Source code location: see the <code>oraclenet-deal-protocol</code> reference repository (to be linked when published).</p>
+<h2 id="17-acknowledgments">17. Acknowledgments</h2>
+<p>The protocol draws on — and is gratefully indebted to — prior work in W3C Verifiable Credentials, Atom Syndication (RFC 4287), well-known URIs (RFC 8615), and the emerging practice of <code>did:web:</code> identity documents.</p>
+<h2 id="18-references">18. References</h2>
+<h3 id="181-normative">18.1. Normative</h3>
+<ul>
+<li>RFC 2119 — <em>Key words for use in RFCs to Indicate Requirement Levels</em>.</li>
+<li>RFC 8174 — <em>Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words</em>.</li>
+<li>RFC 4287 — <em>The Atom Syndication Format</em>.</li>
+<li>RFC 8615 — <em>Well-Known Uniform Resource Identifiers</em>.</li>
+<li>W3C — <em>Verifiable Credentials Data Model v2.0</em>.</li>
+</ul>
+<h3 id="182-informative">18.2. Informative</h3>
+<ul>
+<li>Model Context Protocol (MCP) — Anthropic and community.</li>
+<li>A2A — agent-to-agent message draft conventions.</li>
+<li>DID Core — W3C Decentralized Identifiers v1.0.</li>
+</ul>
+<h2 id="appendix-a-conformance-checklist">Appendix A — Conformance Checklist</h2>
+<p>A conformant implementation:</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Requirement</th>
+<th>Level</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Publishes signed <code>deal-policy.json</code> at <code>/.well-known/deal-policy.json</code></td>
+<td>MUST</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Signs <code>deal-policy.json</code> with ES256K or EdDSA</td>
+<td>MUST</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Publishes <code>do-not-contact.json</code> (or points to one) and honours it, incoming + outgoing</td>
+<td>MUST</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Verifies cryptographic signature on every inbound proposal</td>
+<td>MUST</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Recomputes canonical hash independently; does not trust embedded hash</td>
+<td>MUST</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Rejects outbound proposals to targets whose tier is below <code>deal_ready</code></td>
+<td>MUST</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Logs every gate decision in append-only audit, retained ≥ 12 months</td>
+<td>MUST</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Serialises outbound proposals per counterparty (no bulk parallel POSTs)</td>
+<td>MUST</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Honours the 30-day rate-limit window per counterparty (or stricter if the target declares it)</td>
+<td>MUST</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Ships with <code>dry_run = true</code> as factory default</td>
+<td>SHOULD</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Publishes Atom feed of <code>capabilities_sought</code></td>
+<td>SHOULD</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Publishes <code>deal-emergence.json</code> separately from curated intent</td>
+<td>SHOULD</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Uses Verifiable Credential format for outbound proposals</td>
+<td>SHOULD</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Publishes <code>Link:</code> headers advertising <code>deal-policy</code>, <code>do-not-contact</code>, <code>deal-feed</code></td>
+<td>SHOULD</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Consults a governance pre-flight service before every send</td>
+<td>SHOULD</td>
+</tr>
+<tr>
+<td>16</td>
+<td>Uses a self-identifying <code>User-Agent</code> string for probes</td>
+<td>SHOULD</td>
+</tr>
+<tr>
+<td>17</td>
+<td>Cites <code>source_signal</code> when responding to a Layer 5 emergent signal</td>
+<td>SHOULD</td>
+</tr>
+<tr>
+<td>18</td>
+<td>Accepts both VC and legacy signed-JSON inbound forms</td>
+<td>SHOULD</td>
+</tr>
+</tbody>
+</table>
+<h2 id="appendix-b-change-log">Appendix B — Change Log</h2>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Date</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1.0-draft</td>
+<td>2026-04-23</td>
+<td>Initial draft.</td>
+</tr>
+<tr>
+<td>1.1-draft</td>
+<td>2026-04-23</td>
+<td>Sharpening pass: added §1.5 "What This Protocol Is Not"; per-field SHOULD/MAY markers in §5.3; new §6.5 "Forbidden Practices"; new §8.6 pragmatic canonicalisation + §8.7 rationale for VC choice; reinforced §9.3 epistemic hierarchy with required <code>source_signal</code> for Layer-5-driven proposals; added explicit defaults and 12-month audit retention in §10.3; expanded conformance checklist to 18 items.</td>
+</tr>
+</tbody>
+</table>
+</main>
+</body>
+</html>

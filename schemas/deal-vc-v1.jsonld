@@ -1,0 +1,27 @@
+{
+  "@context": {
+    "@version": 1.1,
+    "@protected": true,
+    "OracleNetDealProposal": {
+      "@id": "urn:oraclenet:deal-proposal:v1",
+      "@context": {
+        "@version": 1.1,
+        "@protected": true,
+        "message_type": "urn:oraclenet:deal:messageType",
+        "from": "urn:oraclenet:deal:from",
+        "to": "urn:oraclenet:deal:to",
+        "i_offer": "urn:oraclenet:deal:iOffer",
+        "i_seek": "urn:oraclenet:deal:iSeek",
+        "fit_claim": "urn:oraclenet:deal:fitClaim",
+        "reply_to": "urn:oraclenet:deal:replyTo",
+        "ts": "urn:oraclenet:deal:ts",
+        "thread_id": "urn:oraclenet:deal:threadId",
+        "inbox_url": "urn:oraclenet:deal:inboxUrl",
+        "capability_declaration": "urn:oraclenet:deal:capabilityDeclaration",
+        "counter_offer": "urn:oraclenet:deal:counterOffer",
+        "escrow_contract": "urn:oraclenet:deal:escrowContract"
+      }
+    },
+    "EcdsaSecp256k1Signature2019": "https://w3id.org/security#EcdsaSecp256k1Signature2019"
+  }
+}

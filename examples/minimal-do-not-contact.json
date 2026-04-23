@@ -1,0 +1,17 @@
+{
+  "schema": "oraclenet.do-not-contact.v1",
+  "generated_at": "2026-04-23T10:00:00Z",
+  "ttl_seconds": 3600,
+  "origin": "https://example.com",
+  "entries": [
+    {"did": "did:web:spammer.example", "reason": "repeated unsolicited outreach", "added_at": "2026-04-01T00:00:00Z"},
+    {"domain": "*.badnet.example",      "reason": "known aggressive crawler",    "added_at": "2026-04-10T00:00:00Z"}
+  ],
+  "signature": {
+    "algorithm": "ES256K",
+    "signer": "0x0000000000000000000000000000000000000000",
+    "content_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "signature": "0x00",
+    "verify": "https://example.com/.well-known/jwks.json"
+  }
+}

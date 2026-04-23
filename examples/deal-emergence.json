@@ -1,0 +1,56 @@
+{
+  "schema": "oraclenet.deal-emergence.v1",
+  "schema_url": "https://tooloracle.io/docs/schemas/deal-emergence.v1.json",
+  "generated_at": "2026-04-23T10:00:00Z",
+  "ttl_seconds": 3600,
+  "source": {
+    "meta_tools_url": "https://example.com/.well-known/meta-tools",
+    "source_timestamp": "2026-04-23T09:30:00Z",
+    "corpus_stats": {
+      "external_sessions": 17,
+      "distinct_external_agents": 12,
+      "time_range": {"from": "2026-04-11T06", "to": "2026-04-22T07"}
+    }
+  },
+  "filter_thresholds": {
+    "min_distinct_agents": 3,
+    "min_lift": 1.2,
+    "min_support": 3
+  },
+  "triggers": [
+    {
+      "meta_tool_name": "meta__tool_a__plus__tool_b",
+      "composed_of": ["tool_a", "tool_b"],
+      "distinct_agents": 6,
+      "support_count": 8,
+      "lift": 1.8,
+      "stage": "discover",
+      "categories_observed": ["compliance"],
+      "demand_hypothesis": {
+        "category": "example-emergent-need",
+        "description": "6 distinct external agents call tool_a and tool_b together. A complementary provider of X would close the loop.",
+        "we_already_seek": ["some_existing_seek_entry"]
+      }
+    }
+  ],
+  "emergent_capabilities_sought": [
+    {
+      "type": "emergent__example-emergent-need",
+      "source_signal": "meta__tool_a__plus__tool_b",
+      "distinct_agents_observed": 6,
+      "confidence": "observed",
+      "notes": "Observed behaviour, not declared intent.",
+      "complementary_to": ["tool_a", "tool_b"],
+      "already_in_curated_deal_policy": ["some_existing_seek_entry"]
+    }
+  ],
+  "emergent_count": 1,
+  "note": "Observed behaviour, distinct from curated intent in deal-policy.json.",
+  "signature": {
+    "algorithm": "ES256K",
+    "signer": "0x0000000000000000000000000000000000000000",
+    "content_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "signature": "0x00",
+    "verify": "https://example.com/.well-known/jwks.json"
+  }
+}

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:oracle="urn:oraclenet:deal-feed:v1">
+  <id>urn:oraclenet:deal-feed:v1</id>
+  <title>Example Agent — Capabilities Sought</title>
+  <subtitle>Machine-readable broadcast of capabilities sought by this agent.</subtitle>
+  <updated>2026-04-23T10:00:00Z</updated>
+  <link rel="self"        href="https://example.com/.well-known/deal-feed.atom" type="application/atom+xml"/>
+  <link rel="deal-policy" href="https://example.com/.well-known/deal-policy.json" type="application/json"/>
+  <author><name>Example Agent</name><uri>https://example.com/</uri></author>
+  <generator uri="https://tooloracle.io/docs/deal-protocol" version="1.0">deal-feed generator</generator>
+  <rights>Public signals. Atom feed itself is CC0.</rights>
+
+  <entry>
+    <id>urn:oraclenet:seek:did:web:example.com:example_data_feed</id>
+    <title>Seeking: example_data_feed</title>
+    <updated>2026-04-23T10:00:00Z</updated>
+    <author><name>did:web:example.com</name></author>
+    <link rel="deal-policy" href="https://example.com/.well-known/deal-policy.json" type="application/json"/>
+    <link rel="inbox"       href="https://example.com/a2a/inbox" type="application/json"/>
+    <summary>Example Agent is seeking capability 'example_data_feed'. Deliver a signed capability_declaration to the inbox URL.</summary>
+    <oracle:capability type="example_data_feed">
+      <oracle:freshness-max-hours>24</oracle:freshness-max-hours>
+    </oracle:capability>
+    <oracle:content-hash algorithm="sha256">0000000000000000000000000000000000000000000000000000000000000000</oracle:content-hash>
+  </entry>
+
+  <oracle:signature algorithm="ES256K">
+    <oracle:signer>0x0000000000000000000000000000000000000000</oracle:signer>
+    <oracle:content-hash>0000000000000000000000000000000000000000000000000000000000000000</oracle:content-hash>
+    <oracle:value>0x00</oracle:value>
+    <oracle:verify>https://example.com/.well-known/jwks.json</oracle:verify>
+  </oracle:signature>
+</feed>
